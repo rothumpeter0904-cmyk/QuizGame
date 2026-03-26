@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>World Knowledge Quiz</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --correct-color: #2ecc71;
+            --wrong-color: #e74c3c;
+            --text-color: #2c3e50;
+            --transition-speed: 1.5s;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #89f7fe;
+            background-image: linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            transition: background var(--transition-speed) ease;
+        }
+
+        /* Level Themes for Body Background */
+        body.level-1-theme { background-image: linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%); }
+        body.level-2-theme { background-image: linear-gradient(135deg, #F09819 0%, #EDDE5D 100%); }
+        body.level-3-theme { background-image: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%); color: #fff; }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+            position: relative;
+            z-index: 10;
+            transition: background-color 0.5s ease;
+        }
+        
+        body.level-3-theme .container {
+            background: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            border: 1px solid #444;
+        }
+
+        h1 { margin-bottom: 0.5rem; }
+        
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .timer-bar-container {
+            width: 100%;
+            height: 10px;
+            background: #ddd;
+            border-radius: 5px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+
+        .timer-bar {
+            height: 100%;
+            width: 100%;
+            background: var(--primary-color);
+            transition: width 0.1s linear;
+        }
+
+        .question-box {
+            font-size: 1.25rem;
+            margin-bottom: 1.5rem;
+            min-height: 75px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn {
+            background: white;
+            border: 2px solid var(--primary-color);
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-color);
+        }
+
+        .btn:hover:not([disabled]) {
+            background: var(--primary-color);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .btn.correct { background: var(--correct-color); border-color: var(--correct-color); color: white; }
+        .btn.wrong { background: var(--wrong-color); border-color: var(--wrong-color); color: white; }
+
+        .hide { display: none !important; }
+
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.98);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+            z-index: 20;
+        }
+        
+        body.level-3-theme .overlay { background: rgba(0, 0, 0, 0.95); color: #fff; }
+
+        .overlay h2 { font-size: 2rem; margin-bottom: 1rem; }
+        .overlay p { font-size: 1.2rem; margin-bottom: 2rem; }
+        
+        #start-btn, #next-level-btn, #restart-btn {
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="level-1-theme">
+
+    <div class="container">
+        
+        <!-- Start Screen -->
+        <div id="start-screen" class="overlay">
+            <h1>World Knowledge Quiz</h1>
+            <p>3 Levels of Increasing Difficulty.<br>Beat the clock!</p>
+            <button id="start-btn">Start Game</button>
+        </div>
+
+        <!-- Level Complete Screen -->
+        <div id="level-up-screen" class="overlay hide">
+            <h2>Level Complete!</h2>
+            <p id="level-score-text">Score: 0</p>
+            <button id="next-level-btn">Next Level</button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="game-over-screen" class="overlay hide">
+            <h2 id="end-title">Game Over</h2>
+            <p id="final-score-text">Final Score: 0</p>
+            <button id="restart-btn">Play Again</button>
+        </div>
+
+        <!-- Game Area -->
+        <div id="game-area" class="hide">
+            <div class="stats">
+                <span id="level-indicator">Level: 1</span>
+                <span id="score-indicator">Score: 0</span>
+                <span id="question-counter">Question: 1/10</span>
+            </div>
+            
+            <div class="timer-bar-container">
+                <div id="timer-bar" class="timer-bar"></div>
+            </div>
+
+            <div id="question-container" class="question-box">
+                Question Text
+            </div>
+
+            <div id="answer-buttons" class="btn-grid">
+                <!-- Buttons injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Audio System ---
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioContext();
+
+        // 1. BACKGROUND MUSIC ENGINE
+        // We create a generative music loop using the Web Audio API
+        // This acts as a "Music Box" playing random pleasant notes
+        
+        const bgMusicGain = audioCtx.createGain();
+        bgMusicGain.connect(audioCtx.destination);
+        bgMusicGain.gain.value = 0; // Start silent
+
+        let bgMusicInterval = null;
+
+        // A pleasant pentatonic scale frequency map (C, D, E, G, A)
+        const notes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25]; 
+        
+        function startBackgroundMusic() {
+            if (bgMusicInterval) return; // Already playing
+            
+            // Fade in volume
+            bgMusicGain.gain.linearRampToValueAtTime(0.05, audioCtx.currentTime + 0.5);
+
+            bgMusicInterval = setInterval(() => {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                
+                // Create oscillator (the note)
+                const osc = audioCtx.createOscillator();
+                const noteEnv = audioCtx.createGain();
+                
+                osc.connect(noteEnv);
+                noteEnv.connect(bgMusicGain);
+
+                // Pick a random note from the scale
+                const randomNote = notes[Math.floor(Math.random() * notes.length)];
+                
+                // Occasionally drop an octave for variety
+                osc.frequency.value = (Math.random() > 0.7) ? randomNote / 2 : randomNote;
+                osc.type = 'sine'; // Soft, flute-like sound
+
+                // Envelope (Attack-Decay)
+                const now = audioCtx.currentTime;
+                noteEnv.gain.setValueAtTime(0, now);
+                noteEnv.gain.linearRampToValueAtTime(0.5, now + 0.1); // Attack
+                noteEnv.gain.exponentialRampToValueAtTime(0.001, now + 1.5); // Decay
+
+                osc.start(now);
+                osc.stop(now + 1.5);
+
+            }, 600); // Play a note every 0.6 seconds
+        }
+
+        function stopBackgroundMusic() {
+            // Fade out
+            bgMusicGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.5);
+            clearInterval(bgMusicInterval);
+            bgMusicInterval = null;
+        }
+
+        // 2. SOUND EFFECTS
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            if (type === 'correct') {
+                // Positive Major Chord Arpeggio
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+                osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // E5
+                osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2); // G5
+                osc.frequency.setValueAtTime(1046.50, audioCtx.currentTime + 0.3); // C6
+                gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.6);
+            } else if (type === 'wrong') {
+                // Two-note "Thud-Thud" Buzzer
+                osc.type = 'square'; 
+                osc.frequency.setValueAtTime(150, audioCtx.currentTime); 
+                osc.frequency.setValueAtTime(100, audioCtx.currentTime + 0.15); 
+                gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.35);
+            } else if (type === 'tick') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+                gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.05);
+            }
+        }
+
+        // --- Game Data ---
+        const questions = {
+            level1: [
+                { question: "What is the capital of France?", answers: [ {text: "Paris", correct: true}, {text: "London", correct: false}, {text: "Berlin", correct: false}, {text: "Rome", correct: false} ] },
+                { question: "Which planet is known as the Red Planet?", answers: [ {text: "Mars", correct: true}, {text: "Venus", correct: false}, {text: "Jupiter", correct: false}, {text: "Saturn", correct: false} ] },
+                { question: "How many continents are there on Earth?", answers: [ {text: "7", correct: true}, {text: "5", correct: false}, {text: "6", correct: false}, {text: "8", correct: false} ] },
+                { question: "What is the largest ocean?", answers: [ {text: "Pacific", correct: true}, {text: "Atlantic", correct: false}, {text: "Indian", correct: false}, {text: "Arctic", correct: false} ] },
+                { question: "Who painted the Mona Lisa?", answers: [ {text: "Leonardo da Vinci", correct: true}, {text: "Vincent van Gogh", correct: false}, {text: "Pablo Picasso", correct: false}, {text: "Michelangelo", correct: false} ] },
+                { question: "What is the chemical symbol for Water?", answers: [ {text: "H2O", correct: true}, {text: "CO2", correct: false}, {text: "O2", correct: false}, {text: "NaCl", correct: false} ] },
+                { question: "Which country is famous for the Great Wall?", answers: [ {text: "China", correct: true}, {text: "Japan", correct: false}, {text: "India", correct: false}, {text: "Russia", correct: false} ] },
+                { question: "What is the tallest animal on land?", answers: [ {text: "Giraffe", correct: true}, {text: "Elephant", correct: false}, {text: "Lion", correct: false}, {text: "Horse", correct: false} ] },
+                { question: "In which sport would you use a racket and a shuttlecock?", answers: [ {text: "Badminton", correct: true}, {text: "Tennis", correct: false}, {text: "Squash", correct: false}, {text: "Golf", correct: false} ] },
+                { question: "What color do you get mixing blue and yellow?", answers: [ {text: "Green", correct: true}, {text: "Purple", correct: false}, {text: "Orange", correct: false}, {text: "Brown", correct: false} ] }
+            ],
+            level2: [
+                { question: "What is the currency of Japan?", answers: [ {text: "Yen", correct: true}, {text: "Yuan", correct: false}, {text: "Won", correct: false}, {text: "Ringgit", correct: false} ] },
+                { question: "Who was the first person to walk on the Moon?", answers: [ {text: "Neil Armstrong", correct: true}, {text: "Buzz Aldrin", correct: false}, {text: "Yuri Gagarin", correct: false}, {text: "Michael Collins", correct: false} ] },
+                { question: "What is the hardest natural substance on Earth?", answers: [ {text: "Diamond", correct: true}, {text: "Steel", correct: false}, {text: "Quartz", correct: false}, {text: "Graphene", correct: false} ] },
+                { question: "Which river is the longest in the world?", answers: [ {text: "Nile", correct: true}, {text: "Amazon", correct: false}, {text: "Yangtze", correct: false}, {text: "Mississippi", correct: false} ] },
+                { question: "Who wrote the play 'Romeo and Juliet'?", answers: [ {text: "William Shakespeare", correct: true}, {text: "Charles Dickens", correct: false}, {text: "Jane Austen", correct: false}, {text: "Mark Twain", correct: false} ] },
+                { question: "What is the chemical formula for Table Salt?", answers: [ {text: "NaCl", correct: true}, {text: "KCl", correct: false}, {text: "HCl", correct: false}, {text: "NaOH", correct: false} ] },
+                { question: "Which country gifted the Statue of Liberty to the USA?", answers: [ {text: "France", correct: true}, {text: "UK", correct: false}, {text: "Germany", correct: false}, {text: "Spain", correct: false} ] },
+                { question: "What is the capital of Australia?", answers: [ {text: "Canberra", correct: true}, {text: "Sydney", correct: false}, {text: "Melbourne", correct: false}, {text: "Perth", correct: false} ] },
+                { question: "Which planet has the most moons?", answers: [ {text: "Saturn", correct: true}, {text: "Jupiter", correct: false}, {text: "Uranus", correct: false}, {text: "Neptune", correct: false} ] },
+                { question: "In which year did World War II end?", answers: [ {text: "1945", correct: true}, {text: "1944", correct: false}, {text: "1946", correct: false}, {text: "1939", correct: false} ] }
+            ],
+            level3: [
+                { question: "Which element has the atomic number 79?", answers: [ {text: "Gold", correct: true}, {text: "Silver", correct: false}, {text: "Platinum", correct: false}, {text: "Lead", correct: false} ] },
+                { question: "What is the smallest country in the world by area?", answers: [ {text: "Vatican City", correct: true}, {text: "Monaco", correct: false}, {text: "San Marino", correct: false}, {text: "Liechtenstein", correct: false} ] },
+                { question: "Who developed the theory of General Relativity?", answers: [ {text: "Albert Einstein", correct: true}, {text: "Isaac Newton", correct: false}, {text: "Niels Bohr", correct: false}, {text: "Stephen Hawking", correct: false} ] },
+                { question: "What is the rarest blood type in humans?", answers: [ {text: "AB-Negative", correct: true}, {text: "O-Negative", correct: false}, {text: "B-Positive", correct: false}, {text: "A-Positive", correct: false} ] },
+                { question: "Which ancient wonder was located in Alexandria?", answers: [ {text: "The Lighthouse", correct: true}, {text: "The Colossus", correct: false}, {text: "The Mausoleum", correct: false}, {text: "The Temple of Artemis", correct: false} ] },
+                { question: "What is the capital of Kazakhstan?", answers: [ {text: "Astana", correct: true}, {text: "Almaty", correct: false}, {text: "Tashkent", correct: false}, {text: "Bishkek", correct: false} ] },
+                { question: "Who painted 'The Persistence of Memory' featuring melting clocks?", answers: [ {text: "Salvador Dali", correct: true}, {text: "René Magritte", correct: false}, {text: "Joan Miró", correct: false}, {text: "Pablo Picasso", correct: false} ] },
+                { question: "What is the deepest point in the ocean called?", answers: [ {text: "Challenger Deep", correct: true}, {text: "Mariana Trench", correct: false}, {text: "Puerto Rico Trench", correct: false}, {text: "Java Trench", correct: false} ] },
+                { question: "In Greek Mythology, who is the God of War?", answers: [ {text: "Ares", correct: true}, {text: "Zeus", correct: false}, {text: "Hades", correct: false}, {text: "Poseidon", correct: false} ] },
+                { question: "Which country has the most islands in the world?", answers: [ {text: "Sweden", correct: true}, {text: "Indonesia", correct: false}, {text: "Philippines", correct: false}, {text: "Finland", correct: false} ] }
+            ]
+        };
+
+        // --- Game State Variables ---
+        let currentLevel = 1;
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let timeLeft = 0;
+        let timerInterval = null;
+        let canAnswer = false;
+        
+        const levelTime = [20, 15, 10]; 
+
+        // --- DOM Elements ---
+        const startScreen = document.getElementById('start-screen');
+        const levelUpScreen = document.getElementById('level-up-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const gameArea = document.getElementById('game-area');
+        
+        const questionContainer = document.getElementById('question-container');
+        const answerButtons = document.getElementById('answer-buttons');
+        const timerBar = document.getElementById('timer-bar');
+        
+        const levelIndicator = document.getElementById('level-indicator');
+        const scoreIndicator = document.getElementById('score-indicator');
+        const questionCounter = document.getElementById('question-counter');
+        const levelScoreText = document.getElementById('level-score-text');
+        const finalScoreText = document.getElementById('final-score-text');
+        const endTitle = document.getElementById('end-title');
+
+        // --- Event Listeners ---
+        document.getElementById('start-btn').addEventListener('click', startGame);
+        document.getElementById('next-level-btn').addEventListener('click', nextLevel);
+        document.getElementById('restart-btn').addEventListener('click', restartGame);
+
+        // --- Functions ---
+
+        function setTheme(level) {
+            document.body.classList.remove('level-1-theme', 'level-2-theme', 'level-3-theme');
+            if (level === 1) document.body.classList.add('level-1-theme');
+            else if (level === 2) document.body.classList.add('level-2-theme');
+            else if (level === 3) document.body.classList.add('level-3-theme');
+        }
+
+        function startGame() {
+            startScreen.classList.add('hide');
+            gameArea.classList.remove('hide');
+            currentLevel = 1;
+            score = 0;
+            setTheme(1);
+            startBackgroundMusic(); // Start Generated App Music
+            initLevel();
+        }
+
+        function initLevel() {
+            currentQuestionIndex = 0;
+            levelIndicator.innerText = `Level: ${currentLevel}`;
+            scoreIndicator.innerText = `Score: ${score}`;
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            canAnswer = true;
+            questionCounter.innerText = `Question: ${currentQuestionIndex + 1}/10`;
+            
+            let questionSet;
+            if (currentLevel === 1) questionSet = questions.level1;
+            else if (currentLevel === 2) questionSet = questions.level2;
+            else questionSet = questions.level3;
+
+            const currentQ = questionSet[currentQuestionIndex];
+            questionContainer.innerText = currentQ.question;
+            
+            answerButtons.innerHTML = '';
+
+            let shuffledAnswers = [...currentQ.answers].sort(() => Math.random() - 0.5);
+
+            shuffledAnswers.forEach(answer => {
+                const button = document.createElement('button');
+                button.innerText = answer.text;
+                button.classList.add('btn');
+                if (answer.correct) button.dataset.correct = answer.correct;
+                button.addEventListener('click', selectAnswer);
+                answerButtons.appendChild(button);
+            });
+
+            startTimer();
+        }
+
+        function startTimer() {
+            timeLeft = levelTime[currentLevel - 1]; 
+            timerBar.style.width = '100%';
+            timerBar.style.backgroundColor = '#3498db';
+            
+            clearInterval(timerInterval);
+            
+            timerInterval = setInterval(() => {
+                timeLeft -= 0.1;
+                const percentage = (timeLeft / levelTime[currentLevel - 1]) * 100;
+                timerBar.style.width = `${percentage}%`;
+
+                if (percentage < 30) timerBar.style.backgroundColor = '#e74c3c';
+                else if (percentage < 60) timerBar.style.backgroundColor = '#f1c40f';
+
+                if (timeLeft <= 5 && timeLeft > 0 && Math.floor(timeLeft * 10) % 10 === 0) {
+                    playSound('tick');
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timeUp();
+                }
+            }, 100);
+        }
+
+        function selectAnswer(e) {
+            if (!canAnswer) return;
+            canAnswer = false;
+            clearInterval(timerInterval);
+
+            const selectedBtn = e.target;
+            const isCorrect = selectedBtn.dataset.correct === "true";
+
+            if (isCorrect) {
+                selectedBtn.classList.add('correct');
+                score += (currentLevel * 10) + Math.round(timeLeft); 
+                scoreIndicator.innerText = `Score: ${score}`;
+                playSound('correct');
+            } else {
+                selectedBtn.classList.add('wrong');
+                playSound('wrong');
+                Array.from(answerButtons.children).forEach(btn => {
+                    if (btn.dataset.correct === "true") btn.classList.add('correct');
+                });
+            }
+
+            setTimeout(nextQuestion, 1500);
+        }
+
+        function timeUp() {
+            canAnswer = false;
+            playSound('wrong');
+            Array.from(answerButtons.children).forEach(btn => {
+                if (btn.dataset.correct === "true") btn.classList.add('correct');
+            });
+            setTimeout(nextQuestion, 1500);
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            
+            if (currentQuestionIndex > 9) {
+                if (currentLevel < 3) {
+                    showLevelUp();
+                } else {
+                    showGameOver();
+                }
+            } else {
+                loadQuestion();
+            }
+        }
+
+        function showLevelUp() {
+            gameArea.classList.add('hide');
+            levelUpScreen.classList.remove('hide');
+            levelScoreText.innerText = `Score: ${score}`;
+            playSound('correct'); 
+        }
+
+        function nextLevel() {
+            levelUpScreen.classList.add('hide');
+            gameArea.classList.remove('hide');
+            currentLevel++;
+            setTheme(currentLevel);
+            initLevel();
+        }
+
+        function showGameOver() {
+            gameArea.classList.add('hide');
+            gameOverScreen.classList.remove('hide');
+            finalScoreText.innerText = `Final Score: ${score}`;
+            endTitle.innerText = score > 200 ? "Genius!" : "Game Over";
+            stopBackgroundMusic();
+        }
+
+        function restartGame() {
+            gameOverScreen.classList.add('hide');
+            startScreen.classList.remove('hide');
+            setTheme(1);
+        }
+    </script>
+</body>
+</html>
